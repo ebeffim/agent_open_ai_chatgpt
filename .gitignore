@@ -1,0 +1,16 @@
+# Secrets
+.env
+
+# Virtual environment
+.venv/
+
+# Local conversation history (SQLiteSession)
+conversations.db
+
+# Python
+__pycache__/
+*.py[oc]
+
+# IDE / OS
+.idea/
+.DS_Store
