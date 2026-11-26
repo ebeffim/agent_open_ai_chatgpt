@@ -1,18 +1,9 @@
 from agents import RunContextWrapper, function_tool
+
+import repository
 from state import AirlineContext
 
-# Mock inventory. IDs and prices are intentionally stable for practice.
-FLIGHTS = [
-    {"flight_id": "BA101", "origin": "BOS", "destination": "SFO",
-     "departure": "2026-12-10 08:00", "arrival": "2026-12-10 11:45",
-     "price_usd": 420, "seats_available": 5},
-    {"flight_id": "BA102", "origin": "BOS", "destination": "SFO",
-     "departure": "2026-12-10 12:30", "arrival": "2026-12-10 16:15",
-     "price_usd": 510, "seats_available": 3},
-    {"flight_id": "BA103", "origin": "BOS", "destination": "SFO",
-     "departure": "2026-12-10 18:00", "arrival": "2026-12-10 21:45",
-     "price_usd": 390, "seats_available": 2},
-]
+# Tools are thin wrappers: business data lives in repository.py, not here.
 
 
 @function_tool
@@ -23,13 +14,7 @@ def search_flights(
     departure_date: str,
 ) -> list[dict]:
     """Search mock flight inventory by airport codes and date (YYYY-MM-DD)."""
-    # This mock uses the date embedded in its sample inventory.
-    matches = [
-        flight for flight in FLIGHTS
-        if flight["origin"].upper() == origin.upper()
-        and flight["destination"].upper() == destination.upper()
-        and flight["departure"].startswith(departure_date)
-    ]
+    matches = repository.search_flights(origin, destination, departure_date)
     ctx.context.last_search_results = matches
     return matches
 
@@ -40,7 +25,7 @@ def get_flight_details(
     flight_id: str,
 ) -> dict:
     """Get details for a flight by flight ID."""
-    flight = next((f for f in FLIGHTS if f["flight_id"] == flight_id), None)
+    flight = repository.get_flight(flight_id)
     if flight is None:
         return {"error": f"Flight {flight_id} not found"}
     return flight
@@ -56,24 +41,11 @@ def create_booking(
     """Create a mock reservation. Requires user_confirmation='CONFIRM' after user agrees."""
     if user_confirmation != "CONFIRM":
         return {"error": "Booking not created. Explicit confirmation is required."}
-
-    flight = next((f for f in FLIGHTS if f["flight_id"] == flight_id), None)
-    if flight is None:
-        return {"error": f"Flight {flight_id} not found"}
-    if flight["seats_available"] <= 0:
-        return {"error": "No seats available"}
-
-    # A simplistic mock booking ID. Production systems need uniqueness/idempotency.
-    booking_id = f"BK-{len(ctx.context.bookings) + 1001}"
-    flight["seats_available"] -= 1
-    booking = {
-        "booking_id": booking_id,
-        "passenger_name": passenger_name,
-        "flight": flight,
-        "status": "CONFIRMED",
-    }
-    ctx.context.bookings[booking_id] = booking
-    return booking
+    # No idempotency key yet: a retried call would create a second booking.
+    try:
+        return repository.create_booking(flight_id, passenger_name)
+    except ValueError as exc:
+        return {"error": str(exc)}
 
 
 @function_tool
@@ -82,4 +54,7 @@ def get_booking(
     booking_id: str,
 ) -> dict:
     """Look up a mock reservation by booking ID."""
-    return ctx.context.bookings.get(booking_id, {"error": "Booking not found"})
+    booking = repository.get_booking(booking_id)
+    if booking is None:
+        return {"error": "Booking not found"}
+    return booking

@@ -4,8 +4,10 @@
 # Virtual environment
 .venv/
 
-# Local conversation history (SQLiteSession)
-conversations.db
+# Local databases: conversation history (SQLiteSession) and business data
+# (plus SQLite's -wal/-shm/-journal side files)
+*.db
+*.db-*
 
 # Python
 __pycache__/
