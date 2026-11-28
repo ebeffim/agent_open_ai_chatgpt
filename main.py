@@ -2,7 +2,7 @@ import asyncio
 import sys
 from pathlib import Path
 from dotenv import load_dotenv
-from agents import SQLiteSession
+from agents import InputGuardrailTripwireTriggered, SQLiteSession
 
 import repository
 from agent import run_turn
@@ -63,6 +63,12 @@ async def main() -> None:
             print(f"Assistant: {answer}")
             if context.pending_booking:
                 await confirm_pending_booking(context, session)
+        except InputGuardrailTripwireTriggered:
+            # The SDK saves the message to the session before guardrails run,
+            # so remove it or it would be replayed to the model on later turns.
+            await session.pop_item()
+            print("Assistant: Please don't share card numbers here. "
+                  "Your message was not sent or saved.")
         except Exception as exc:
             print(f"Run failed: {exc}")
 
