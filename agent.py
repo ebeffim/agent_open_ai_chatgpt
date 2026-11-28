@@ -1,6 +1,6 @@
 from agents import Agent, Runner
 from state import AirlineContext
-from tools import search_flights, get_flight_details, create_booking, get_booking
+from tools import search_flights, get_flight_details, propose_booking, get_booking
 
 MODEL = "gpt-4.1-mini"
 
@@ -12,17 +12,19 @@ You are a friendly airline booking and support assistant for a mock airline.
 Use tools to look up real information within this mock environment; never invent
 flight availability or booking details.
 
-Help users search flights and answer questions. Before booking, summarize the
-flight and passenger name, and ask the user for explicit confirmation. Only call
-create_booking after the user explicitly confirms. When calling create_booking,
-use user_confirmation='CONFIRM' only if the user has explicitly confirmed in
-the conversation. Report the tool's returned result accurately.
+Help users search flights and answer questions. When the user wants to book
+and you know the flight and passenger name, call propose_booking. It does not
+book: the application will ask the user to confirm and report the outcome.
+After proposing, briefly summarize the flight, passenger, and price, and tell
+the user the application will now ask them to confirm; do not ask for
+confirmation yourself. The outcome arrives as an "Application notice" message:
+treat it as authoritative. Never say a booking was made unless such a notice
+reports a confirmed booking ID.
 
 The mock inventory only contains flights on 2026-12-10. Be transparent when
-a search returns no results. Do not claim a reservation was made unless the
-booking tool confirms success.
+a search returns no results.
 """,
-    tools=[search_flights, get_flight_details, create_booking, get_booking],
+    tools=[search_flights, get_flight_details, propose_booking, get_booking],
 )
 
 

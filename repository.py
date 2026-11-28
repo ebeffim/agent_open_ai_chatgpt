@@ -38,7 +38,8 @@ def init_db() -> None:
                 booking_id TEXT PRIMARY KEY,
                 flight_id TEXT NOT NULL REFERENCES flights(flight_id),
                 passenger_name TEXT NOT NULL,
-                status TEXT NOT NULL
+                status TEXT NOT NULL,
+                user_id TEXT NOT NULL
             );
         """)
         if conn.execute("SELECT COUNT(*) FROM flights").fetchone()[0] == 0:
@@ -66,7 +67,7 @@ def get_flight(flight_id: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-def create_booking(flight_id: str, passenger_name: str) -> dict[str, Any]:
+def create_booking(flight_id: str, passenger_name: str, user_id: str) -> dict[str, Any]:
     """Atomically take a seat and record the booking. Raises ValueError on failure."""
     booking_id = f"BK-{uuid.uuid4().hex[:8].upper()}"
     with closing(_connect()) as conn, conn:
@@ -82,19 +83,23 @@ def create_booking(flight_id: str, passenger_name: str) -> dict[str, Any]:
             ).fetchone()
             raise ValueError("No seats available" if exists else f"Flight {flight_id} not found")
         conn.execute(
-            "INSERT INTO bookings VALUES (?, ?, ?, 'CONFIRMED')",
-            (booking_id, flight_id, passenger_name),
+            """INSERT INTO bookings (booking_id, flight_id, passenger_name, status, user_id)
+               VALUES (?, ?, ?, 'CONFIRMED', ?)""",
+            (booking_id, flight_id, passenger_name, user_id),
         )
-    return get_booking(booking_id)
+    return get_booking(booking_id, user_id)
 
 
-def get_booking(booking_id: str) -> dict[str, Any] | None:
+def get_booking(booking_id: str, user_id: str) -> dict[str, Any] | None:
+    """Return the booking only if it belongs to user_id."""
     with closing(_connect()) as conn:
         row = conn.execute(
-            "SELECT * FROM bookings WHERE booking_id = ?", (booking_id,)
+            "SELECT * FROM bookings WHERE booking_id = ? AND user_id = ?",
+            (booking_id, user_id),
         ).fetchone()
     if row is None:
         return None
     booking = dict(row)
+    booking.pop("user_id")
     booking["flight"] = get_flight(booking.pop("flight_id"))
     return booking

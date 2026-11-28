@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 from agents import SQLiteSession
@@ -11,13 +12,45 @@ from state import AirlineContext
 SESSION_DB_PATH = Path(__file__).parent / "conversations.db"
 
 
+async def confirm_pending_booking(context: AirlineContext, session: SQLiteSession) -> None:
+    """Confirmation is enforced here, by the application, not by the model."""
+    pending = context.pending_booking
+    context.pending_booking = None
+    reply = input(
+        f"\nConfirm booking: flight {pending['flight_id']} departing {pending['departure']}"
+        f" for {pending['passenger_name']}, ${pending['price_usd']}? [y/N]: "
+    ).strip().lower()
+
+    if reply == "y":
+        # No idempotency key yet: a retry here would create a second booking.
+        try:
+            booking = repository.create_booking(
+                pending["flight_id"], pending["passenger_name"], context.user_id
+            )
+            notice = (f"Booking {booking['booking_id']} is confirmed for "
+                      f"{booking['passenger_name']} on flight {pending['flight_id']}.")
+        except ValueError as exc:
+            notice = f"Booking failed: {exc}. Nothing was reserved."
+    else:
+        notice = "Booking cancelled. Nothing was reserved."
+
+    print(f"Assistant: {notice}")
+    # Record the outcome in history so the model knows about it on later turns.
+    # A developer message carries the app's authority; an assistant message is
+    # easily dismissed by the model as its own earlier text.
+    await session.add_items([{"role": "developer", "content": f"Application notice: {notice}"}])
+
+
 async def main() -> None:
     load_dotenv()
     repository.init_db()
-    context = AirlineContext()
-    session = SQLiteSession("airline_interview_practice", SESSION_DB_PATH)
+    # Stands in for an authenticated login: python main.py <user_id>
+    user_id = sys.argv[1] if len(sys.argv) > 1 else "demo-user"
+    context = AirlineContext(user_id=user_id)
+    # One conversation per user, so users don't see each other's history.
+    session = SQLiteSession(f"user-{user_id}", SESSION_DB_PATH)
 
-    print("Airline assistant practice scaffold. Type 'quit' to exit.")
+    print(f"Airline assistant practice scaffold (user: {user_id}). Type 'quit' to exit.")
     while True:
         user_input = input("\nYou: ").strip()
         if user_input.lower() in {"quit", "exit"}:
@@ -28,6 +61,8 @@ async def main() -> None:
         try:
             answer = await run_turn(context, session, user_input)
             print(f"Assistant: {answer}")
+            if context.pending_booking:
+                await confirm_pending_booking(context, session)
         except Exception as exc:
             print(f"Run failed: {exc}")
 

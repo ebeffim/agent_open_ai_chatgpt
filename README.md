@@ -18,8 +18,12 @@ Put your API key in `.env`. The application loads it using `python-dotenv`.
 ## Run
 
 ```bash
-python main.py
+python main.py          # runs as user "demo-user"
+python main.py alice    # runs as user "alice", with separate history and bookings
 ```
+
+The optional user ID stands in for a login. Each user gets their own
+conversation history and can only look up their own bookings.
 
 Type `quit` to exit. Two local SQLite files persist across CLI restarts:
 
@@ -39,9 +43,8 @@ Delete `airline.db` to reset inventory and bookings; delete both to start fresh.
 ## Interview caveats
 
 - Flight inventory and booking records are mock data in a local SQLite file.
-- The booking tool has a confirmation argument. In a real system, confirmation
-  should be enforced by application logic / an approval mechanism, not trusted
-  to the model alone.
-- This is not a production design: there is no authentication, idempotency,
-  or payments, and local SQLite files stand in for a real booking backend and
-  session store.
+- The model can only *propose* a booking. The CLI itself asks the user to
+  confirm (y/N) and creates the booking, so the model cannot book on its own.
+- This is not a production design: there is no real authentication (the user
+  ID is a command-line argument), idempotency, or payments, and local SQLite
+  files stand in for a real booking backend and session store.

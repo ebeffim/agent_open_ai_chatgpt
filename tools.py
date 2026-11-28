@@ -32,20 +32,25 @@ def get_flight_details(
 
 
 @function_tool
-def create_booking(
+def propose_booking(
     ctx: RunContextWrapper[AirlineContext],
     flight_id: str,
     passenger_name: str,
-    user_confirmation: str,
 ) -> dict:
-    """Create a mock reservation. Requires user_confirmation='CONFIRM' after user agrees."""
-    if user_confirmation != "CONFIRM":
-        return {"error": "Booking not created. Explicit confirmation is required."}
-    # No idempotency key yet: a retried call would create a second booking.
-    try:
-        return repository.create_booking(flight_id, passenger_name)
-    except ValueError as exc:
-        return {"error": str(exc)}
+    """Propose a reservation. This does not book: the application then asks the user to confirm."""
+    flight = repository.get_flight(flight_id)
+    if flight is None:
+        return {"error": f"Flight {flight_id} not found"}
+    if flight["seats_available"] <= 0:
+        return {"error": "No seats available"}
+    # The model can only propose; main.py books after the user confirms.
+    ctx.context.pending_booking = {
+        "flight_id": flight_id,
+        "passenger_name": passenger_name,
+        "departure": flight["departure"],
+        "price_usd": flight["price_usd"],
+    }
+    return {"status": "AWAITING_USER_CONFIRMATION", **ctx.context.pending_booking}
 
 
 @function_tool
@@ -53,8 +58,9 @@ def get_booking(
     ctx: RunContextWrapper[AirlineContext],
     booking_id: str,
 ) -> dict:
-    """Look up a mock reservation by booking ID."""
-    booking = repository.get_booking(booking_id)
+    """Look up one of the current user's reservations by booking ID."""
+    booking = repository.get_booking(booking_id, ctx.context.user_id)
     if booking is None:
+        # Same answer for "doesn't exist" and "not yours", so IDs can't be probed.
         return {"error": "Booking not found"}
     return booking
