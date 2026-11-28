@@ -1,11 +1,12 @@
 import asyncio
 import sys
+import uuid
 from pathlib import Path
 from dotenv import load_dotenv
-from agents import InputGuardrailTripwireTriggered, SQLiteSession
+from agents import InputGuardrailTripwireTriggered, Runner, SQLiteSession
 
 import repository
-from agent import run_turn
+from agent import airline_agent
 from state import AirlineContext
 
 # Conversation history, kept separate from business data in airline.db.
@@ -47,8 +48,9 @@ async def main() -> None:
     # Stands in for an authenticated login: python main.py <user_id>
     user_id = sys.argv[1] if len(sys.argv) > 1 else "demo-user"
     context = AirlineContext(user_id=user_id)
-    # One conversation per user, so users don't see each other's history.
-    session = SQLiteSession(f"user-{user_id}", SESSION_DB_PATH)
+    # A new conversation per run, like opening a new chat. Bookings still
+    # persist in airline.db; old history stays on disk but isn't sent again.
+    session = SQLiteSession(f"user-{user_id}-{uuid.uuid4().hex[:8]}", SESSION_DB_PATH)
 
     print(f"Airline assistant practice scaffold (user: {user_id}). Type 'quit' to exit.")
     while True:
@@ -59,8 +61,10 @@ async def main() -> None:
             continue
 
         try:
-            answer = await run_turn(context, session, user_input)
-            print(f"Assistant: {answer}")
+            result = await Runner.run(
+                airline_agent, user_input, context=context, session=session
+            )
+            print(f"Assistant: {result.final_output}")
             if context.pending_booking:
                 await confirm_pending_booking(context, session)
         except InputGuardrailTripwireTriggered:

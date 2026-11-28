@@ -3,7 +3,6 @@ from agents import (
     Agent,
     GuardrailFunctionOutput,
     RunContextWrapper,
-    Runner,
     input_guardrail,
 )
 from state import AirlineContext
@@ -58,10 +57,3 @@ a search returns no results.
     tools=[search_flights, get_flight_details, propose_booking, get_booking],
     input_guardrails=[block_card_numbers],
 )
-
-
-async def run_turn(context: AirlineContext, session, user_message: str) -> str:
-    result = await Runner.run(
-        airline_agent, user_message, context=context, session=session
-    )
-    return result.final_output

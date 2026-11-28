@@ -19,15 +19,16 @@ Put your API key in `.env`. The application loads it using `python-dotenv`.
 
 ```bash
 python main.py          # runs as user "demo-user"
-python main.py alice    # runs as user "alice", with separate history and bookings
+python main.py alice    # runs as user "alice", with separate bookings
 ```
 
-The optional user ID stands in for a login. Each user gets their own
-conversation history and can only look up their own bookings.
+The optional user ID stands in for a login. Users can only look up their own
+bookings. Each run starts a new conversation, like opening a new chat.
 
-Type `quit` to exit. Two local SQLite files persist across CLI restarts:
+Type `quit` to exit. Two local SQLite files are kept across CLI restarts:
 
-- `conversations.db`: conversation history, via the SDK's `SQLiteSession`
+- `conversations.db`: conversation history, via the SDK's `SQLiteSession`;
+  each run writes a new session, and old ones are never sent to the model again
 - `airline.db`: flights and bookings, seeded on first run
 
 Delete `airline.db` to reset inventory and bookings; delete both to start fresh.
