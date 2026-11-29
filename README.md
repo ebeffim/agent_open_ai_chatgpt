@@ -36,6 +36,8 @@ Delete `airline.db` to reset inventory and bookings; delete both to start fresh.
 ## What to explore
 
 All code is in `src/`; the `.db` files are created in the project root.
+`starter/` is a generic template (in-memory data) for building a new agent
+from scratch; see `starter/README.md`.
 
 - `src/agent.py`: agent definition (instructions, tools, guardrails)
 - `src/tools.py`: thin SDK function tools that delegate to the repository
