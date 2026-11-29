@@ -6,24 +6,15 @@ from state import AirlineContext
 # Tools are thin wrappers: business data lives in repository.py, not here.
 
 
+# Tools that don't need app context can skip the ctx parameter.
 @function_tool
-def search_flights(
-    ctx: RunContextWrapper[AirlineContext],
-    origin: str,
-    destination: str,
-    departure_date: str,
-) -> list[dict]:
+def search_flights(origin: str, destination: str, departure_date: str) -> list[dict]:
     """Search mock flight inventory by airport codes and date (YYYY-MM-DD)."""
-    matches = repository.search_flights(origin, destination, departure_date)
-    ctx.context.last_search_results = matches
-    return matches
+    return repository.search_flights(origin, destination, departure_date)
 
 
 @function_tool
-def get_flight_details(
-    ctx: RunContextWrapper[AirlineContext],
-    flight_id: str,
-) -> dict:
+def get_flight_details(flight_id: str) -> dict:
     """Get details for a flight by flight ID."""
     flight = repository.get_flight(flight_id)
     if flight is None:

@@ -1,5 +1,4 @@
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 
 @dataclass
@@ -9,4 +8,3 @@ class AirlineContext:
 
     # Stands in for the authenticated user; tools use it for authorization.
     user_id: str
-    last_search_results: list[dict[str, Any]] = field(default_factory=list)

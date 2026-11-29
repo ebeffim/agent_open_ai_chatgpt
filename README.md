@@ -18,8 +18,8 @@ Put your API key in `.env`. The application loads it using `python-dotenv`.
 ## Run
 
 ```bash
-python main.py          # runs as user "demo-user"
-python main.py alice    # runs as user "alice", with separate bookings
+python src/main.py          # runs as user "demo-user"
+python src/main.py alice    # runs as user "alice", with separate bookings
 ```
 
 The optional user ID stands in for a login. Users can only look up their own
@@ -35,11 +35,14 @@ Delete `airline.db` to reset inventory and bookings; delete both to start fresh.
 
 ## What to explore
 
-- `agent.py`: agent definition and Runner invocation
-- `tools.py`: thin SDK function tools that delegate to the repository
-- `repository.py`: SQLite storage for flights and bookings (system of record)
-- `state.py`: per-session application context/state
-- `main.py`: simple CLI, session, and state lifetime
+All code is in `src/`; the `.db` files are created in the project root.
+
+- `src/agent.py`: agent definition (instructions, tools, guardrails)
+- `src/tools.py`: thin SDK function tools that delegate to the repository
+- `src/guardrails.py`: input guardrail that blocks card numbers
+- `src/repository.py`: SQLite storage for flights and bookings (system of record)
+- `src/state.py`: per-session application context/state
+- `src/main.py`: simple CLI, session, approvals, and state lifetime
 
 ## Interview caveats
 

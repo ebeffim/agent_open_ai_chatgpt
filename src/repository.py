@@ -6,7 +6,8 @@ from typing import Any
 
 # Business data (system of record) lives here, separate from conversation history.
 # Delete this file to reset inventory and bookings.
-DB_PATH = Path(__file__).parent / "airline.db"
+# Databases live in the project root, next to src/.
+DB_PATH = Path(__file__).resolve().parent.parent / "airline.db"
 
 # Seed inventory, inserted only when the flights table is empty.
 SEED_FLIGHTS = [

@@ -11,7 +11,7 @@ from agent import airline_agent
 from state import AirlineContext
 
 # Conversation history, kept separate from business data in airline.db.
-SESSION_DB_PATH = Path(__file__).parent / "conversations.db"
+SESSION_DB_PATH = Path(__file__).resolve().parent.parent / "conversations.db"
 
 
 def ask_approval(item) -> bool:
@@ -25,10 +25,26 @@ def ask_approval(item) -> bool:
     return reply.strip().lower() == "y"
 
 
+async def run_turn(user_input: str, context: AirlineContext, session: SQLiteSession) -> str:
+    """Run one user message through the agent, handling any approvals."""
+    result = await Runner.run(airline_agent, user_input, context=context, session=session)
+    # The run pauses before any needs_approval tool executes. Approve or
+    # reject each call, then resume from the saved state.
+    while result.interruptions:
+        state = result.to_state()
+        for item in result.interruptions:
+            if ask_approval(item):
+                state.approve(item)
+            else:
+                state.reject(item, rejection_message="The user declined. Nothing was booked.")
+        result = await Runner.run(airline_agent, state, session=session)
+    return result.final_output
+
+
 async def main() -> None:
     load_dotenv()
     repository.init_db()
-    # Stands in for an authenticated login: python main.py <user_id>
+    # Stands in for an authenticated login: python src/main.py <user_id>
     user_id = sys.argv[1] if len(sys.argv) > 1 else "demo-user"
     context = AirlineContext(user_id=user_id)
     # A new conversation per run, like opening a new chat. Bookings still
@@ -44,20 +60,7 @@ async def main() -> None:
             continue
 
         try:
-            result = await Runner.run(
-                airline_agent, user_input, context=context, session=session
-            )
-            # The run pauses before any needs_approval tool executes. Approve or
-            # reject each call, then resume from the saved state.
-            while result.interruptions:
-                state = result.to_state()
-                for item in result.interruptions:
-                    if ask_approval(item):
-                        state.approve(item)
-                    else:
-                        state.reject(item, rejection_message="The user declined. Nothing was booked.")
-                result = await Runner.run(airline_agent, state, session=session)
-            print(f"Assistant: {result.final_output}")
+            print(f"Assistant: {await run_turn(user_input, context, session)}")
         except InputGuardrailTripwireTriggered:
             # The SDK saves the message to the session before guardrails run,
             # so remove it or it would be replayed to the model on later turns.
