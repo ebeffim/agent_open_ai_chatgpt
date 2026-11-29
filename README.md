@@ -44,8 +44,9 @@ Delete `airline.db` to reset inventory and bookings; delete both to start fresh.
 ## Interview caveats
 
 - Flight inventory and booking records are mock data in a local SQLite file.
-- The model can only *propose* a booking. The CLI itself asks the user to
-  confirm (y/N) and creates the booking, so the model cannot book on its own.
+- The booking tool uses the SDK's `needs_approval=True`: the run pauses before
+  it executes, and the CLI asks the user to approve (y/N), so the model cannot
+  book on its own.
 - This is not a production design: there is no real authentication (the user
   ID is a command-line argument), idempotency, or payments, and local SQLite
   files stand in for a real booking backend and session store.

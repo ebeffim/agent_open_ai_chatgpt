@@ -6,7 +6,7 @@ from agents import (
     input_guardrail,
 )
 from state import AirlineContext
-from tools import search_flights, get_flight_details, propose_booking, get_booking
+from tools import search_flights, get_flight_details, create_booking, get_booking
 
 MODEL = "gpt-4.1-mini"
 
@@ -43,17 +43,14 @@ Use tools to look up real information within this mock environment; never invent
 flight availability or booking details.
 
 Help users search flights and answer questions. When the user wants to book
-and you know the flight and passenger name, call propose_booking. It does not
-book: the application will ask the user to confirm and report the outcome.
-After proposing, briefly summarize the flight, passenger, and price, and tell
-the user the application will now ask them to confirm; do not ask for
-confirmation yourself. The outcome arrives as an "Application notice" message:
-treat it as authoritative. Never say a booking was made unless such a notice
-reports a confirmed booking ID.
+and you know the flight and passenger name, call create_booking. The
+application asks the user to approve the call before it runs, so do not ask
+for confirmation yourself. If the user declines, the tool result says so.
+Never say a booking was made unless create_booking returned a booking ID.
 
 The mock inventory only contains flights on 2026-12-10. Be transparent when
 a search returns no results.
 """,
-    tools=[search_flights, get_flight_details, propose_booking, get_booking],
+    tools=[search_flights, get_flight_details, create_booking, get_booking],
     input_guardrails=[block_card_numbers],
 )

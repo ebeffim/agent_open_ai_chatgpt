@@ -31,26 +31,20 @@ def get_flight_details(
     return flight
 
 
-@function_tool
-def propose_booking(
+# needs_approval=True: the SDK pauses the run before this tool executes, and
+# main.py asks the user to approve the exact arguments the model chose.
+@function_tool(needs_approval=True)
+def create_booking(
     ctx: RunContextWrapper[AirlineContext],
     flight_id: str,
     passenger_name: str,
 ) -> dict:
-    """Propose a reservation. This does not book: the application then asks the user to confirm."""
-    flight = repository.get_flight(flight_id)
-    if flight is None:
-        return {"error": f"Flight {flight_id} not found"}
-    if flight["seats_available"] <= 0:
-        return {"error": "No seats available"}
-    # The model can only propose; main.py books after the user confirms.
-    ctx.context.pending_booking = {
-        "flight_id": flight_id,
-        "passenger_name": passenger_name,
-        "departure": flight["departure"],
-        "price_usd": flight["price_usd"],
-    }
-    return {"status": "AWAITING_USER_CONFIRMATION", **ctx.context.pending_booking}
+    """Book a seat. The application asks the user to approve before this runs."""
+    # No idempotency key yet: a retried call would create a second booking.
+    try:
+        return repository.create_booking(flight_id, passenger_name, ctx.context.user_id)
+    except ValueError as exc:
+        return {"error": str(exc)}
 
 
 @function_tool
