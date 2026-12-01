@@ -45,7 +45,11 @@ async def main() -> None:
     load_dotenv()
     repository.init_db()
     # Stands in for an authenticated login: python src/main.py <user_id>
-    user_id = sys.argv[1] if len(sys.argv) > 1 else "demo-user"
+    if len(sys.argv) > 1:
+        user_id = sys.argv[1]
+    else:
+        print("Usage: python src/main.py user_id. Please enter a valid user ID.")
+        sys.exit(1)
     context = AirlineContext(user_id=user_id)
     # A new conversation per run, like opening a new chat. Bookings still
     # persist in airline.db; old history stays on disk but isn't sent again.
