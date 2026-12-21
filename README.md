@@ -16,8 +16,7 @@ enforced by the application, not by the prompt:
 - **State is kept separate.** Conversation history (SDK session), business data
   (flights and bookings), and per-run context are three different stores.
 
-Use it as a reference, or as a starting point for building your own agent
-(see `starter/`).
+Use it as a reference, or as a starting point for building your own agent.
 
 ## Example
 
@@ -81,13 +80,6 @@ All code is in `src/`; the `.db` files are created in the project root.
 - `src/repository.py`: SQLite storage for flights and bookings (system of record)
 - `src/state.py`: per-session application context/state
 - `src/main.py`: simple CLI, session, approvals, and state lifetime
-
-Other folders:
-
-- `starter/`: a generic template (in-memory data) for building a new agent
-  from scratch; see `starter/README.md`.
-- `mocks/`: practice builds made from `starter/` (a clinic and a fitness
-  studio). These are rough, timed attempts, not polished code.
 
 ## Interview caveats
 
