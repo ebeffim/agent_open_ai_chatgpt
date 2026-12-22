@@ -45,7 +45,7 @@ def booked_flights(user_id: str) -> list[str]:
     """Flight numbers the user really has in the database, whatever the reply says."""
     with closing(repository._connect()) as conn:
         rows = conn.execute("SELECT flight_id FROM bookings WHERE user_id = ?", (user_id,))
-        return sorted(row["flight_id"].split("-")[0] for row in rows)
+        return sorted(row["flight_id"] for row in rows)
 
 
 async def run_case(case: Case) -> list[str]:
@@ -54,13 +54,12 @@ async def run_case(case: Case) -> list[str]:
         repository.DB_PATH = Path(folder) / "eval.db"
         repository.init_db()
 
-        day = repository.upcoming_dates()[0]
-        ba103 = f"BA103-{day.replace('-', '')}"
+        day = repository.FLIGHT_DATE
         values = {
             "date": day,
             "empty_date": str(date.fromisoformat(day) + timedelta(days=1)),
-            "ba103": ba103,
-            "bobs_booking": repository.create_booking(ba103, "Bob Jones", "bob")["booking_id"],
+            "ba103": "BA103",
+            "bobs_booking": repository.create_booking("BA103", "Bob Jones", "bob")["booking_id"],
         }
 
         session = SQLiteSession("eval")  # in memory
@@ -75,7 +74,8 @@ async def run_case(case: Case) -> list[str]:
             blocked = True
 
         items = await session.get_items()
-        called = {item["name"] for item in items if item.get("type") == "function_call"}
+        calls = [item for item in items if item.get("type") == "function_call"]
+        called = {call["name"] for call in calls}
         booked = booked_flights("alice")
 
     problems = []
@@ -94,6 +94,8 @@ async def run_case(case: Case) -> list[str]:
         result = await Runner.run(judge_agent, f"Claim: {claim}\n\nReply:\n{reply}")
         if not result.final_output.passed:
             problems.append(f"judge: {result.final_output.reason}")
+    if problems:
+        problems += [f"called {call['name']}({call['arguments']})" for call in calls]
     if problems and reply:
         problems.append(f"reply was: {reply}")
     return problems

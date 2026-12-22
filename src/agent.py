@@ -11,7 +11,7 @@ MODEL = "gpt-4.1-mini"
 
 
 def instructions(ctx: RunContextWrapper[AirlineContext], agent: Agent[AirlineContext]) -> str:
-    """Built on each run, because today's date and the flight dates change."""
+    """Built on each run, so the model knows today's date for "next Friday" etc."""
     return f"""
 You are a friendly airline booking and support assistant for a mock airline.
 Use tools to look up real information within this mock environment; never invent
@@ -29,9 +29,8 @@ Booking:
 - If the user declined, or create_booking returned no booking ID, say that
   nothing was booked.
 
-Today is {date.today()}. The mock inventory only contains flights on these
-dates: {", ".join(repository.upcoming_dates())}. Be transparent when a search
-returns no results.
+Today is {date.today()}. The mock inventory only contains flights on
+{repository.FLIGHT_DATE}. Be transparent when a search returns no results.
 """
 
 

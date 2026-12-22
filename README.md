@@ -26,13 +26,13 @@ Use it as a reference, or as a starting point for building your own agent.
 $ python src/main.py alice
 Airline support agent (user: alice). Type 'quit' to exit.
 
-You: Any flights from Boston to San Francisco on Jan 15?
+You: Any flights from Boston to San Francisco on June 15, 2028?
 Assistant: I found three: BA101 at 08:00 ($420), BA102 at 12:30 ($510),
 and BA103 at 18:00 ($390). Which one would you like?
 
 You: BA103 for Alice Smith please
 
-Confirm booking: flight BA103-20270115 departing 2027-01-15 18:00 for Alice Smith, $390? [y/N]: y
+Confirm booking: flight BA103 departing 2028-06-15 18:00 for Alice Smith, $390? [y/N]: y
 Assistant: You're booked on BA103. Your booking ID is BK-3F9A21C4.
 ```
 
@@ -69,9 +69,8 @@ Type `quit` to exit. Two local SQLite files are kept across CLI restarts:
 - `airline.db`: flights and bookings, seeded on first run
 
 Delete `airline.db` to reset inventory and bookings; delete both to start fresh.
-The mock inventory only has Boston (BOS) to San Francisco (SFO) flights on one
-date, seven days after the database is seeded. Once that date arrives, the next
-start adds flights for a new one.
+The mock inventory only has Boston (BOS) to San Francisco (SFO) flights on
+2028-06-15 (`FLIGHT_DATE` in `src/repository.py`).
 
 ## Tests
 
@@ -102,10 +101,6 @@ that. Each is graded on:
 
 Evals call the OpenAI API, so they need a key and cost a little. They use
 temporary databases.
-
-They already paid off: the first run showed the agent leaving out booking IDs
-and asking "shall I go ahead?" on top of the app's own confirmation. Telling it
-not to ask made that worse; telling it what to do next fixed it.
 
 ## What to explore
 
