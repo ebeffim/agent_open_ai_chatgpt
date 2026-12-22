@@ -1,6 +1,7 @@
 import sqlite3
 import uuid
 from contextlib import closing
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -9,12 +10,14 @@ from typing import Any
 # Databases live in the project root, next to src/.
 DB_PATH = Path(__file__).resolve().parent.parent / "airline.db"
 
-# Seed inventory, inserted only when the flights table is empty.
-SEED_FLIGHTS = [
-    ("BA101", "BOS", "SFO", "2026-12-10 08:00", "2026-12-10 11:45", 420, 5),
-    ("BA102", "BOS", "SFO", "2026-12-10 12:30", "2026-12-10 16:15", 510, 3),
-    ("BA103", "BOS", "SFO", "2026-12-10 18:00", "2026-12-10 21:45", 390, 2),
+# Daily schedule: number, origin, destination, departs, arrives, price, seats.
+SCHEDULE = [
+    ("BA101", "BOS", "SFO", "08:00", "11:45", 420, 5),
+    ("BA102", "BOS", "SFO", "12:30", "16:15", 510, 3),
+    ("BA103", "BOS", "SFO", "18:00", "21:45", 390, 2),
 ]
+# Flights are seeded this many days ahead, so the demo never goes stale.
+SEED_DAYS_AHEAD = 7
 
 
 def _connect() -> sqlite3.Connection:
@@ -43,10 +46,33 @@ def init_db() -> None:
                 user_id TEXT NOT NULL
             );
         """)
-        if conn.execute("SELECT COUNT(*) FROM flights").fetchone()[0] == 0:
-            conn.executemany(
-                "INSERT INTO flights VALUES (?, ?, ?, ?, ?, ?, ?)", SEED_FLIGHTS
-            )
+    # Covers both a new database and one whose flights have all departed.
+    if not upcoming_dates():
+        _seed_flights(date.today() + timedelta(days=SEED_DAYS_AHEAD))
+
+
+def _seed_flights(day: date) -> None:
+    """Add the schedule for one day. IDs include the date, e.g. BA101-20270115."""
+    with closing(_connect()) as conn, conn:
+        conn.executemany(
+            "INSERT INTO flights VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                (f"{number}-{day:%Y%m%d}", origin, destination,
+                 f"{day} {departs}", f"{day} {arrives}", price, seats)
+                for number, origin, destination, departs, arrives, price, seats in SCHEDULE
+            ],
+        )
+
+
+def upcoming_dates() -> list[str]:
+    """Dates after today that have flights, as YYYY-MM-DD."""
+    with closing(_connect()) as conn:
+        rows = conn.execute(
+            """SELECT DISTINCT substr(departure, 1, 10) AS day FROM flights
+               WHERE substr(departure, 1, 10) > ? ORDER BY day""",
+            (date.today().isoformat(),),
+        ).fetchall()
+    return [row["day"] for row in rows]
 
 
 def search_flights(origin: str, destination: str, departure_date: str) -> list[dict[str, Any]]:

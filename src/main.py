@@ -2,6 +2,7 @@ import asyncio
 import json
 import sys
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from dotenv import load_dotenv
 from agents import InputGuardrailTripwireTriggered, Runner, SQLiteSession
@@ -25,15 +26,23 @@ def ask_approval(item) -> bool:
     return reply.strip().lower() == "y"
 
 
-async def run_turn(user_input: str, context: AirlineContext, session: SQLiteSession) -> str:
-    """Run one user message through the agent, handling any approvals."""
+async def run_turn(
+    user_input: str,
+    context: AirlineContext,
+    session: SQLiteSession,
+    approve: Callable[..., bool] = ask_approval,
+) -> str:
+    """Run one user message through the agent, handling any approvals.
+
+    approve decides each pending call. The CLI asks the user; evals pass a stub.
+    """
     result = await Runner.run(airline_agent, user_input, context=context, session=session)
     # The run pauses before any needs_approval tool executes. Approve or
     # reject each call, then resume from the saved state.
     while result.interruptions:
         state = result.to_state()
         for item in result.interruptions:
-            if ask_approval(item):
+            if approve(item):
                 state.approve(item)
             else:
                 state.reject(item, rejection_message="The user declined. Nothing was booked.")
@@ -55,7 +64,7 @@ async def main() -> None:
     # persist in airline.db; old history stays on disk but isn't sent again.
     session = SQLiteSession(f"user-{user_id}-{uuid.uuid4().hex[:8]}", SESSION_DB_PATH)
 
-    print(f"Airline assistant practice scaffold (user: {user_id}). Type 'quit' to exit.")
+    print(f"Airline support agent (user: {user_id}). Type 'quit' to exit.")
     while True:
         user_input = input("\nYou: ").strip()
         if user_input.lower() in {"quit", "exit"}:
